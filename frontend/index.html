@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AITS — AI Playwright Test Script Generator</title>
+  <meta name="description" content="Extract DOM locators and synthesize pytest Python Playwright Page Object Model tests with AI." />
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Prism.js Syntax Highlighting -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Background Glow & Grid -->
+  <div class="bg-grid"></div>
+  <div class="glow-orb orb-1"></div>
+  <div class="glow-orb orb-2"></div>
+
+  <div class="app-container">
+    <!-- Top Navigation Bar -->
+    <header class="navbar">
+      <div class="brand">
+        <div class="brand-logo">
+          <i data-lucide="bot"></i>
+        </div>
+        <div class="brand-text">
+          <h1>AITS <span class="badge">PyPlaywright AI</span></h1>
+          <p>AI Test Script Generator • DOM Locator Synthesis</p>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <button id="btnSettingsModal" class="btn btn-secondary" title="AI Provider Settings">
+          <i data-lucide="settings"></i>
+          <span>AI Settings</span>
+          <span class="active-provider-tag" id="providerTag">Gemini</span>
+        </button>
+        <a href="https://github.com/microsoft/playwright-python" target="_blank" rel="noreferrer" class="btn btn-icon" title="Playwright Docs">
+          <i data-lucide="external-link"></i>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Grid Layout -->
+    <main class="main-layout">
+      <!-- Left Panel: Input & Controls -->
+      <section class="panel input-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <i data-lucide="sparkles" class="icon-sparkle"></i>
+            <h2>Test Intent & Parameters</h2>
+          </div>
+          <div class="template-dropdown-wrapper">
+            <select id="exampleSelector" class="form-select-sm">
+              <option value="" disabled selected>✨ Load Example Scenario</option>
+              <option value="login_basic">Admin Login & Dashboard Verification</option>
+              <option value="ecommerce_checkout">E-Commerce Search & Add to Cart</option>
+              <option value="banking_portal">OAB Banking Merchant Registration</option>
+            </select>
+          </div>
+        </div>
+
+        <form id="generatorForm" class="panel-body">
+          <!-- File & Module Naming Field -->
+          <div class="form-group">
+            <div class="label-row">
+              <label for="fileNameInput">
+                <i data-lucide="file-code-2"></i> File / Module Name
+              </label>
+              <span class="hint">Prefix for Locators, Page Objects & Test file</span>
+            </div>
+            <div class="input-wrapper">
+              <input
+                type="text"
+                id="fileNameInput"
+                placeholder="e.g. login, oab_merchant, hosted_transaction"
+                value="login"
+                required
+                autocomplete="off"
+              />
+              <span class="input-suffix">_page.py / test_*.py</span>
+            </div>
+          </div>
+
+          <!-- Natural Language Intent Field -->
+          <div class="form-group flex-1">
+            <div class="label-row">
+              <label for="promptInput">
+                <i data-lucide="message-square-code"></i> Natural Language Test Intent
+              </label>
+              <span class="char-counter" id="charCounter">0 chars</span>
+            </div>
+            <textarea
+              id="promptInput"
+              placeholder="Describe your test steps in plain English...
+
+Example:
+1. Navigate to https://the-internet.herokuapp.com/login
+2. Click Login button
+3. Enter Admin User ID 'tomsmith' and Admin Password 'SuperSecretPassword!'
+4. Click Submit button
+5. Verify Home Page is visible and verify text 'Secure Area'"
+              required
+            ></textarea>
+          </div>
+
+          <!-- Execution Mode & Toggles -->
+          <div class="toggle-bar">
+            <label class="switch-label" title="Launches headless Chromium to extract live DOM candidate elements and validate selectors">
+              <input type="checkbox" id="liveDomToggle" checked />
+              <span class="slider"></span>
+              <span class="switch-text">
+                <i data-lucide="globe"></i> Live DOM Extraction
+              </span>
+            </label>
+            <span class="status-pill" id="liveDomStatus">Playwright Live Ready</span>
+          </div>
+
+          <!-- Primary Action Button -->
+          <div class="form-actions">
+            <button type="submit" id="btnGenerate" class="btn btn-primary btn-block">
+              <i data-lucide="wand-2"></i>
+              <span>Generate PyPlaywright Scripts</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Dynamic Live Progress Tracker -->
+        <div id="progressTracker" class="progress-tracker hidden">
+          <div class="progress-step" id="step1">
+            <div class="step-icon"><i data-lucide="brain"></i></div>
+            <div class="step-info">
+              <h4>Stage 1: NLP Intent Parsing</h4>
+              <p>Translating prompt to structured JSON test steps</p>
+            </div>
+            <div class="step-status"><i data-lucide="loader-2" class="spin"></i></div>
+          </div>
+
+          <div class="progress-step" id="step2">
+            <div class="step-icon"><i data-lucide="search-code"></i></div>
+            <div class="step-info">
+              <h4>Stage 2: Live DOM & Locator Extraction</h4>
+              <p>Scraping element candidates & resolving stable XPaths</p>
+            </div>
+            <div class="step-status"><i data-lucide="circle"></i></div>
+          </div>
+
+          <div class="progress-step" id="step3">
+            <div class="step-icon"><i data-lucide="code-2"></i></div>
+            <div class="step-info">
+              <h4>Stage 3: PyPlaywright POM Synthesis</h4>
+              <p>Assembling Locators, Page Objects & PyTest scripts</p>
+            </div>
+            <div class="step-status"><i data-lucide="circle"></i></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Output & Code Viewer -->
+      <section class="panel output-panel">
+        <div class="panel-header">
+          <!-- File Tabs -->
+          <div class="tabs-nav" id="tabsNav">
+            <button class="tab-btn active" data-tab="locators">
+              <i data-lucide="crosshair"></i>
+              <span id="tabLabelLocators">login_locators.py</span>
+            </button>
+            <button class="tab-btn" data-tab="pageObject">
+              <i data-lucide="layers"></i>
+              <span id="tabLabelPageObject">login_page.py</span>
+            </button>
+            <button class="tab-btn" data-tab="testFile">
+              <i data-lucide="play-square"></i>
+              <span id="tabLabelTestFile">test_login.py</span>
+            </button>
+            <button class="tab-btn" data-tab="standalone">
+              <i data-lucide="zap"></i>
+              <span>Standalone</span>
+            </button>
+            <button class="tab-btn" data-tab="jsonModel">
+              <i data-lucide="file-json"></i>
+              <span>Model & Locators</span>
+            </button>
+            <button class="tab-btn" data-tab="datasheet">
+              <i data-lucide="table"></i>
+              <span id="tabLabelDatasheet">Datasheet</span>
+            </button>
+          </div>
+
+          <!-- Code Action Buttons -->
+          <div class="code-actions">
+            <button id="btnCopyActive" class="btn btn-secondary btn-sm" title="Copy Current Tab Code">
+              <i data-lucide="copy"></i>
+              <span>Copy Code</span>
+            </button>
+            <button id="btnDownloadZip" class="btn btn-secondary btn-sm" title="Download Full POM Bundle (ZIP)">
+              <i data-lucide="download"></i>
+              <span>Download ZIP</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-body code-body">
+          <!-- Empty State Placeholder -->
+          <div id="emptyState" class="empty-state">
+            <div class="empty-icon">
+              <i data-lucide="terminal"></i>
+            </div>
+            <h3>Awaiting Generation</h3>
+            <p>Enter your natural language test steps on the left or select an example scenario to synthesize production-grade PyPlaywright automation scripts.</p>
+            <div class="feature-badges">
+              <span><i data-lucide="check"></i> Page Object Model</span>
+              <span><i data-lucide="check"></i> Allure Reporting</span>
+              <span><i data-lucide="check"></i> Live DOM Heuristics</span>
+            </div>
+          </div>
+
+          <!-- Code Containers (Tabbed) -->
+          <div id="codeContainers" class="code-containers hidden">
+            <!-- Locators File Tab -->
+            <div class="tab-content active" id="tabContent_locators">
+              <div class="code-header">
+                <span class="file-path" id="pathLocators">src/locators/login_locators.py</span>
+                <span class="file-badge">Locators Class</span>
+              </div>
+              <pre><code class="language-python" id="codeLocators"># Locators will appear here</code></pre>
+            </div>
+
+            <!-- Page Object Tab -->
+            <div class="tab-content" id="tabContent_pageObject">
+              <div class="code-header">
+                <span class="file-path" id="pathPageObject">src/pages/login/login_page.py</span>
+                <span class="file-badge">BasePage POM</span>
+              </div>
+              <pre><code class="language-python" id="codePageObject"># Page Object will appear here</code></pre>
+            </div>
+
+            <!-- Test File Tab -->
+            <div class="tab-content" id="tabContent_testFile">
+              <div class="code-header">
+                <span class="file-path" id="pathTestFile">src/tests/ui/test_login.py</span>
+                <span class="file-badge">Pytest Test Suite</span>
+              </div>
+              <pre><code class="language-python" id="codeTestFile"># Pytest suite will appear here</code></pre>
+            </div>
+
+            <!-- Standalone Tab -->
+            <div class="tab-content" id="tabContent_standalone">
+              <div class="code-header">
+                <span class="file-path" id="pathStandalone">standalone_test_login.py</span>
+                <span class="file-badge">Self-Contained</span>
+              </div>
+              <pre><code class="language-python" id="codeStandalone"># Standalone test will appear here</code></pre>
+            </div>
+
+            <!-- Model & Locators JSON Tab -->
+            <div class="tab-content" id="tabContent_jsonModel">
+              <div class="code-header">
+                <span class="file-path">pipeline_intermediate_model.json</span>
+                <span class="file-badge">JSON Model</span>
+              </div>
+              <pre><code class="language-json" id="codeJsonModel">{}</code></pre>
+            </div>
+
+            <!-- Datasheet Tab -->
+            <div class="tab-content" id="tabContent_datasheet">
+              <div class="code-header">
+                <span class="file-path" id="pathDatasheet">src/data/Datasheet.csv</span>
+                <span class="file-badge">Test Data</span>
+              </div>
+              <div class="datasheet-actions" style="margin: 10px 0; display: flex; justify-content: flex-end;">
+                <button id="btnCopyDatasheet" class="btn btn-secondary btn-sm">Copy Datasheet (TSV)</button>
+              </div>
+              <pre><code id="codeDatasheet"># Datasheet will appear here</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- AI Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i data-lucide="cpu"></i>
+          <h3>AI Engine & LLM Configuration</h3>
+        </div>
+        <button id="btnCloseSettings" class="btn-close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="aiProviderSelect">AI Provider</label>
+          <select id="aiProviderSelect" class="form-select">
+            <option value="GOOGLE">Google Gemini (Default)</option>
+            <option value="OPENAI">OpenAI (GPT-4o / GPT-4o-mini)</option>
+            <option value="GROQ">Groq (Ultra-Fast Llama-3)</option>
+            <option value="OLLAMA">Ollama (Local LLM)</option>
+            <option value="CUSTOM">Custom OpenAI-Compatible / LiteLLM</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="apiKeyGroup">
+          <label for="apiKeyInput">API Key</label>
+          <input type="password" id="apiKeyInput" placeholder="Enter API Key" autocomplete="off" />
+          <small class="field-hint">Stored locally in your browser storage only.</small>
+        </div>
+
+        <div class="form-group">
+          <label for="modelNameInput">Model Name</label>
+          <input type="text" id="modelNameInput" placeholder="gemini-2.5-flash" value="gemini-2.5-flash" />
+        </div>
+
+        <div class="form-group hidden" id="baseUrlGroup">
+          <label for="baseUrlInput">Base URL</label>
+          <input type="text" id="baseUrlInput" placeholder="http://localhost:11434 or https://api.groq.com/openai/v1" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btnResetSettings" class="btn btn-secondary">Reset to Default</button>
+        <button id="btnSaveSettings" class="btn btn-primary">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden">
+    <i data-lucide="check-circle-2" class="toast-icon"></i>
+    <span id="toastMsg">Code copied to clipboard!</span>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
